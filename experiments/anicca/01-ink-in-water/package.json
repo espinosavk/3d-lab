@@ -1,0 +1,16 @@
+{
+  "name": "@3d-lab/01-ink-in-water",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "vite build && wrangler deploy"
+  },
+  "dependencies": {
+    "@3d-lab/kit": "*",
+    "three": "0.187.0"
+  }
+}

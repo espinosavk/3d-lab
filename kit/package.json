@@ -1,0 +1,12 @@
+{
+  "name": "@3d-lab/kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "peerDependencies": {
+    "three": "0.187.0"
+  }
+}
