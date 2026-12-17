@@ -17,14 +17,15 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   color,
-  exp,
   float,
+  floor,
+  fract,
   length,
   mix,
   mx_noise_vec3,
   positionLocal,
-  sin,
   smoothstep,
+  sqrt,
   time,
   uniform,
   vec3,
@@ -70,10 +71,11 @@ export function createInkMaterial({
   // UNIFORMS are values JavaScript can change while the shader runs,
   // without rebuilding it. Change `.value` on any of these to tune the look.
   const uniforms = {
+    lifetime: uniform(40), // seconds from a drop landing to clear water
     flowSpeed: uniform(0.035), // how fast the water moves. Small = calm.
     swirl: uniform(0.6), // how far the large currents push the ink
     curl: uniform(0.26), // how far the small currents push it
-    size: uniform(0.85), // radius of the drop once it has spread
+    size: uniform(1.15), // radius the ink reaches just as it vanishes
   };
 
   // `positionLocal` is the pixel's position on the plane, before the plane
@@ -81,15 +83,30 @@ export function createInkMaterial({
   // Because it is tied to the plane, the ink stays put when you orbit.
   const p = positionLocal.xy;
 
-  // `time` is seconds since the page loaded. It never stops, and neither
-  // does the ink. We use it as a third coordinate for the noise: imagine a
-  // block of noise, and the picture is a slice moving slowly through it.
-  // That makes the pattern change shape in place, with no sideways drift.
-  const t = time.mul(uniforms.flowSpeed);
+  // --- The life of one drop -------------------------------------------------
+  // `time` is seconds since the page loaded. Dividing by the lifetime counts
+  // drops: 0.5 is halfway through the first drop, 2.25 is a quarter of the
+  // way through the third.
+  const drops = time.div(uniforms.lifetime);
 
-  // The drop starts small and spreads. `spread` goes from 0 toward 1 and
-  // never quite arrives: fast at first, then slower and slower.
-  const spread = float(1).sub(exp(time.div(-14)));
+  // `fract` keeps only the part after the decimal point. So `age` runs from
+  // 0 (the drop lands) to 1 (the drop is gone), then snaps back to 0 and
+  // the next drop lands. The ink is fully clear at that moment, so the snap
+  // is never seen.
+  const age = fract(drops);
+
+  // `floor` keeps the whole number: which drop this is. We use it to move
+  // each drop to a different part of the noise, so no two drops look alike.
+  const seed = floor(drops).mul(17.3);
+
+  // Real ink spreads by diffusion: fast at first, then slower and slower.
+  // A square root has exactly that shape.
+  const spread = sqrt(age);
+
+  // The water's own slow motion. It is the third coordinate of the noise:
+  // imagine a block of noise, and the picture is a slice moving slowly
+  // through it. The pattern changes shape in place, with no sideways drift.
+  const t = time.mul(uniforms.flowSpeed).add(seed);
 
   // --- Domain warping -------------------------------------------------------
   // The heart of the effect. A plain circle is boring. So before we ask
@@ -97,33 +114,45 @@ export function createInkMaterial({
   // around with noise. The circle is drawn through bent space, and comes out
   // as tendrils and folds. Bend the result again and the folds get folds.
 
-  // First bend: large, lazy currents.
+  // First bend: large, lazy currents. A fresh drop is still tight and round,
+  // so the bend starts weak and strengthens as the drop spreads.
   const current = fbm(vec3(p.mul(1.3), t), 3);
-  const bentOnce = p.add(current.xy.mul(uniforms.swirl).mul(spread.add(0.25)));
+  const bentOnce = p.add(current.xy.mul(uniforms.swirl).mul(spread.add(0.1)));
 
   // Second bend: smaller, slightly quicker eddies, sampled at the
   // already-bent position. The added 7.3 just moves us to another part of
   // the noise, so the two bends do not line up.
   const eddies = fbm(vec3(bentOnce.mul(2.6).add(7.3), t.mul(1.4)), 4);
-  const bentTwice = bentOnce.add(eddies.xy.mul(uniforms.curl));
+  const bentTwice = bentOnce.add(eddies.xy.mul(uniforms.curl).mul(spread.add(0.1)));
 
   // --- From distance to ink -------------------------------------------------
   // Distance from the centre, measured in the bent space.
   const distance = length(bentTwice);
 
-  // The radius grows with `spread`, and then breathes very slowly forever.
-  const breath = sin(time.mul(0.05)).mul(0.04);
-  const radius = mix(0.07, uniforms.size, spread).add(breath);
+  // The drop lands small and widens for its whole life.
+  const radius = mix(0.06, uniforms.size, spread);
 
   // `smoothstep(a, b, x)` is 0 below a, 1 above b, and a soft ramp between.
   // Flipped (1 minus), it gives 1 in the thick core and 0 in clear water.
   const body = float(1).sub(smoothstep(radius.mul(0.3), radius, distance));
 
-  // The third noise value, unused until now, thins the ink in streaks.
-  // Noise is about -1 to 1, so we remap it to about 0 to 1 first.
+  // The third noise value, unused until now, tears the ink into streaks.
+  // Noise sits around 0, so we stretch it and shift it up, then clamp it
+  // into 0 to 1. A fresh drop is solid. As it spreads the streaks cut
+  // deeper, and the ink breaks into wisps.
   const streaks = eddies.z.mul(1.6).add(0.5).clamp(0, 1);
-  // The 1.12 deepens the core a little. clamp keeps the result within 0 to 1.
-  const density = body.mul(mix(0.6, 1, streaks)).mul(1.12).clamp(0, 1);
+  const wisps = mix(mix(1, 0.2, spread), 1, streaks);
+
+  // DISSIPATING. The same ink is covering more and more water, so it must
+  // get thinner everywhere. `fade` falls from 1 to 0 over the drop's life.
+  // The power makes it drop quickly at first, then linger as a faint haze.
+  const fade = float(1).sub(age).pow(1.25);
+
+  // The drop arrives over the first moment instead of popping in.
+  const arrive = smoothstep(0, 0.012, age);
+
+  // The 1.3 makes a fresh drop fully black. clamp keeps density in 0 to 1.
+  const density = body.mul(wisps).mul(fade).mul(arrive).mul(1.3).clamp(0, 1);
 
   // --- Colour ---------------------------------------------------------------
   // Thin ink is not grey. It shows a cooler tint, like a wash on paper.

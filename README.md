@@ -17,7 +17,7 @@ A lab for learning interactive 3D for the web, built in public. Small studies, e
 
 ## Run it
 
-Needs Node 22 or newer.
+Needs Node 22.19 or newer.
 
 ```bash
 npm install

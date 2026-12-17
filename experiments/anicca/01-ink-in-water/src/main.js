@@ -1,5 +1,6 @@
 // 01 · Ink in water
-// A single ink drop spreading through clear water, never settling.
+// A single ink drop lands in clear water, spreads, and dissipates.
+// Then another. It never settles.
 
 import { Mesh, PlaneGeometry } from 'three/webgpu';
 import { createBaseScene } from '@3d-lab/kit';
