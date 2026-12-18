@@ -13,13 +13,13 @@ Nothing is simulated. There is no fluid and no memory of the last frame. One fla
 3. **Domain warping.** The main idea. Before measuring how far a pixel is from the centre, push its position around with noise. A circle drawn through bent space comes out as folds and tendrils. Do it twice and the folds get folds.
 4. **Time as a third dimension.** The noise is 3D. The picture is a 2D slice moving slowly through it, so the shapes change in place and never drift.
 5. **Distance to ink.** `smoothstep` turns the bent distance into density: 1 in the core, 0 in clear water, soft between.
-6. **A lifetime.** `fract(time / lifetime)` gives each drop an age from 0 to 1, then starts over. The radius grows with the square root of age, the way diffusion does: fast, then slow.
+6. **A lifetime.** A clock starts at 0 on the first frame, so the first drop lands as you arrive. `fract(clock / lifetime)` gives each drop an age from 0 to 1, then starts over. The radius grows with the square root of age, the way diffusion does: fast, then slow.
 7. **Dissipating.** The same ink covers more and more water, so it thins. A fade falls from 1 to 0 with age, and the streaks cut deeper until only wisps are left. At age 1 the water is clear, and the next drop lands in a different part of the noise.
 8. **Colour.** Thin ink takes a cool wash colour, thick ink goes near black, and density blends that over the paper.
 
 ## Files
 
-- `src/main.js` sets up the scene from the kit and adds the plane.
+- `src/main.js` sets up the scene from the kit, adds the plane, and runs the clock.
 - `src/ink-material.js` the shader, written in TSL, with the ideas commented line by line.
 
 ## Things to try
@@ -35,4 +35,9 @@ In `src/ink-material.js`, change a uniform and save. The page reloads.
 
 ## Run
 
-From the repo root: `npm run dev:ink`, then open http://localhost:4330. Add `?webgl` to test the WebGL 2 fallback.
+From the repo root: `npm run dev:ink`, then open http://localhost:4330.
+
+- Add `?webgl` to test the WebGL 2 path.
+- Add `?fallback` to see the still image shown when a browser has no 3D.
+
+On the lab site it lives at `/anicca/01-ink-in-water/`.

@@ -9,8 +9,9 @@
   ],
   "scripts": {
     "dev:ink": "npm run dev -w @3d-lab/01-ink-in-water",
-    "build:ink": "npm run build -w @3d-lab/01-ink-in-water",
-    "deploy:ink": "npm run deploy -w @3d-lab/01-ink-in-water"
+    "build": "node scripts/build.js",
+    "preview": "vite preview --outDir dist --port 4300 --strictPort",
+    "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
     "vite": "8.4.4",

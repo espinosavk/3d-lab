@@ -35,10 +35,12 @@ export async function createBaseScene({
   // (many phones still), it falls back to WebGL 2 by itself. Shaders written
   // in TSL run on both, which is why the lab uses TSL.
   const renderer = new WebGPURenderer({ antialias: true, forceWebGL });
-  container.appendChild(renderer.domElement);
 
   // Starting up the graphics card is asynchronous, so we wait for it.
+  // If the browser cannot do it, this throws, and the experiment shows the
+  // fallback from kit/scene/fallback.js instead.
   await renderer.init();
+  container.appendChild(renderer.domElement);
 
   // --- Scene and camera ---------------------------------------------------
   const scene = new Scene();
@@ -111,6 +113,9 @@ export async function createBaseScene({
 
   // --- Loop ---------------------------------------------------------------
   const timer = new Timer();
+  // When the tab is hidden and shown again, do not count the time away as
+  // one giant frame.
+  timer.connect(document);
 
   /**
    * Start drawing. `onFrame` runs before each frame with the seconds since
@@ -120,6 +125,9 @@ export async function createBaseScene({
   function start(onFrame) {
     // setAnimationLoop calls us once per screen refresh, and pauses by
     // itself when the tab is hidden.
+    // The clock starts now, at the first frame, not when the page began
+    // loading. So `elapsed` is 0 at the moment something first appears.
+    timer.reset();
     renderer.setAnimationLoop((timestamp) => {
       timer.update(timestamp);
       controls.update();
@@ -131,6 +139,7 @@ export async function createBaseScene({
   function dispose() {
     renderer.setAnimationLoop(null);
     resizeObserver.disconnect();
+    timer.dispose();
     controls.dispose();
     renderer.dispose();
     renderer.domElement.remove();

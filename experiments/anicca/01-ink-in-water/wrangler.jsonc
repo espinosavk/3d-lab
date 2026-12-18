@@ -1,8 +1,0 @@
-{
-  // A static site on Cloudflare Workers: no Worker code, only the built files.
-  "name": "anicca-01-ink-in-water",
-  "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./dist"
-  }
-}

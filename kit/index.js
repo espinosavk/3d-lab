@@ -2,3 +2,4 @@
 // When a new reusable piece moves into kit/, export it here.
 
 export { createBaseScene } from './scene/base-scene.js';
+export { canRender3D, showFallback } from './scene/fallback.js';

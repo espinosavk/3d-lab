@@ -26,7 +26,6 @@ import {
   positionLocal,
   smoothstep,
   sqrt,
-  time,
   uniform,
   vec3,
 } from 'three/tsl';
@@ -71,6 +70,7 @@ export function createInkMaterial({
   // UNIFORMS are values JavaScript can change while the shader runs,
   // without rebuilding it. Change `.value` on any of these to tune the look.
   const uniforms = {
+    clock: uniform(0), // seconds since the first frame. main.js advances it.
     lifetime: uniform(40), // seconds from a drop landing to clear water
     flowSpeed: uniform(0.035), // how fast the water moves. Small = calm.
     swirl: uniform(0.6), // how far the large currents push the ink
@@ -84,9 +84,14 @@ export function createInkMaterial({
   const p = positionLocal.xy;
 
   // --- The life of one drop -------------------------------------------------
-  // `time` is seconds since the page loaded. Dividing by the lifetime counts
-  // drops: 0.5 is halfway through the first drop, 2.25 is a quarter of the
-  // way through the third.
+  // `clock` is seconds since the first frame was drawn. TSL has a built-in
+  // `time`, but it starts counting before the page is ready, so the first
+  // drop would already be partly spread when it appears. Our own clock
+  // starts at exactly 0, so the first drop lands as you arrive.
+  const time = uniforms.clock;
+
+  // Dividing by the lifetime counts drops: 0.5 is halfway through the first
+  // drop, 2.25 is a quarter of the way through the third.
   const drops = time.div(uniforms.lifetime);
 
   // `fract` keeps only the part after the decimal point. So `age` runs from
