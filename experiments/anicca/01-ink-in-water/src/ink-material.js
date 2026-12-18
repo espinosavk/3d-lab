@@ -76,6 +76,14 @@ export function createInkMaterial({
     swirl: uniform(0.6), // how far the large currents push the ink
     curl: uniform(0.26), // how far the small currents push it
     size: uniform(1.15), // radius the ink reaches just as it vanishes
+
+    // Switches for the controls panel. 1 is on, 0 is off. A shader has no
+    // "if this is switched off, skip it". Instead we multiply by the switch,
+    // or blend with `mix`, so 0 cancels the effect and 1 leaves it whole.
+    bendOne: uniform(1), // the large currents
+    bendTwo: uniform(1), // the small eddies
+    streaksOn: uniform(1), // streaks tearing the ink into wisps
+    fadeOn: uniform(1), // the ink thinning as it ages
   };
 
   // `positionLocal` is the pixel's position on the plane, before the plane
@@ -110,7 +118,8 @@ export function createInkMaterial({
 
   // The water's own slow motion. It is the third coordinate of the noise:
   // imagine a block of noise, and the picture is a slice moving slowly
-  // through it. The pattern changes shape in place, with no sideways drift.
+  // through it. The noise itself never scrolls in one direction. The ink can
+  // still wander, because the push at its centre keeps changing.
   const t = time.mul(uniforms.flowSpeed).add(seed);
 
   // --- Domain warping -------------------------------------------------------
@@ -122,13 +131,13 @@ export function createInkMaterial({
   // First bend: large, lazy currents. A fresh drop is still tight and round,
   // so the bend starts weak and strengthens as the drop spreads.
   const current = fbm(vec3(p.mul(1.3), t), 3);
-  const bentOnce = p.add(current.xy.mul(uniforms.swirl).mul(spread.add(0.1)));
+  const bentOnce = p.add(current.xy.mul(uniforms.swirl).mul(uniforms.bendOne).mul(spread.add(0.1)));
 
   // Second bend: smaller, slightly quicker eddies, sampled at the
   // already-bent position. The added 7.3 just moves us to another part of
   // the noise, so the two bends do not line up.
   const eddies = fbm(vec3(bentOnce.mul(2.6).add(7.3), t.mul(1.4)), 4);
-  const bentTwice = bentOnce.add(eddies.xy.mul(uniforms.curl).mul(spread.add(0.1)));
+  const bentTwice = bentOnce.add(eddies.xy.mul(uniforms.curl).mul(uniforms.bendTwo).mul(spread.add(0.1)));
 
   // --- From distance to ink -------------------------------------------------
   // Distance from the centre, measured in the bent space.
@@ -146,12 +155,12 @@ export function createInkMaterial({
   // into 0 to 1. A fresh drop is solid. As it spreads the streaks cut
   // deeper, and the ink breaks into wisps.
   const streaks = eddies.z.mul(1.6).add(0.5).clamp(0, 1);
-  const wisps = mix(mix(1, 0.2, spread), 1, streaks);
+  const wisps = mix(1, mix(mix(1, 0.2, spread), 1, streaks), uniforms.streaksOn);
 
   // DISSIPATING. The same ink is covering more and more water, so it must
   // get thinner everywhere. `fade` falls from 1 to 0 over the drop's life.
   // The power makes it drop quickly at first, then linger as a faint haze.
-  const fade = float(1).sub(age).pow(1.25);
+  const fade = mix(1, float(1).sub(age).pow(1.25), uniforms.fadeOn);
 
   // The drop arrives over the first moment instead of popping in.
   const arrive = smoothstep(0, 0.012, age);

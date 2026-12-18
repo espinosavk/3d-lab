@@ -3,7 +3,7 @@
 // Then another. It never settles.
 
 import { Mesh, PlaneGeometry } from 'three/webgpu';
-import { canRender3D, createBaseScene, showFallback } from '@3d-lab/kit';
+import { canRender3D, createBaseScene, createControls, showFallback } from '@3d-lab/kit';
 import { createInkMaterial } from './ink-material.js';
 
 const PAPER = '#f2eee6';
@@ -35,9 +35,92 @@ async function run() {
   // Each frame, move the shader's clock forward by the time that frame took.
   // The clock starts at 0, so the first drop lands at age 0. The cap means
   // one slow frame cannot make the ink jump ahead.
+  let paused = false;
   start(({ delta }) => {
-    uniforms.clock.value += Math.min(delta, 0.1);
+    if (!paused) uniforms.clock.value += Math.min(delta, 0.1);
   });
+
+  // --- Live controls --------------------------------------------------------
+  // A panel for learning what each value does. In order, it follows the
+  // shader: the drop, the water, the two bends, then how the ink thins.
+  const controls = createControls({ title: 'Controls' });
+
+  controls.addSlider({
+    label: 'Lifetime',
+    hint: 'Seconds from a drop landing to clear water.',
+    target: uniforms.lifetime,
+    min: 5,
+    max: 80,
+    step: 1,
+  });
+  controls.addSlider({
+    label: 'Size',
+    hint: 'How wide the ink is when it vanishes.',
+    target: uniforms.size,
+    min: 0.3,
+    max: 1.6,
+    step: 0.05,
+  });
+  controls.addSlider({
+    label: 'Flow speed',
+    hint: 'How fast the water itself moves. The ink has no current, it only wanders.',
+    target: uniforms.flowSpeed,
+    min: 0,
+    max: 0.3,
+    step: 0.005,
+  });
+  controls.addToggle({
+    label: 'Bend 1: large currents',
+    hint: 'Off, the big tendrils go and the drop holds together.',
+    onChange: (on) => (uniforms.bendOne.value = on ? 1 : 0),
+  });
+  controls.addSlider({
+    label: 'Swirl',
+    hint: 'How far the large currents push the ink.',
+    target: uniforms.swirl,
+    min: 0,
+    max: 1.2,
+    step: 0.02,
+  });
+  controls.addToggle({
+    label: 'Bend 2: small eddies',
+    hint: 'Off, the outline stops wobbling. With both bends off it is a circle.',
+    onChange: (on) => (uniforms.bendTwo.value = on ? 1 : 0),
+  });
+  controls.addSlider({
+    label: 'Curl',
+    hint: 'How far the small eddies push the ink.',
+    target: uniforms.curl,
+    min: 0,
+    max: 0.6,
+    step: 0.01,
+  });
+  controls.addToggle({
+    label: 'Streaks',
+    hint: 'A third noise value that tears the ink into wisps as it spreads.',
+    onChange: (on) => (uniforms.streaksOn.value = on ? 1 : 0),
+  });
+  controls.addToggle({
+    label: 'Fade',
+    hint: 'The ink thinning with age. Off, the drop stays dark until it resets.',
+    onChange: (on) => (uniforms.fadeOn.value = on ? 1 : 0),
+  });
+  controls.addToggle({
+    label: 'Pause',
+    hint: 'Stops the clock so you can change a value on a frozen drop.',
+    value: false,
+    onChange: (on) => (paused = on),
+  });
+  controls.addButton({
+    label: 'New drop',
+    // Jump the clock to the start of the next drop. Each drop has its own
+    // number, so this also gives a different shape every time.
+    onClick: () => {
+      const lifetime = uniforms.lifetime.value;
+      uniforms.clock.value = (Math.floor(uniforms.clock.value / lifetime) + 1) * lifetime;
+    },
+  });
+  controls.addButton({ label: 'Reset', onClick: controls.reset });
 }
 
 function fallback() {

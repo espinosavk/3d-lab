@@ -11,6 +11,19 @@ Kat's lab for learning interactive 3D for the web, built in public. Public repo:
 - Never configure `server.host` or run the dev server with `--host`.
 - No `.env` files or secrets in this repo.
 
+## Teaching mode
+
+For every experiment. Kat is here to learn, so the build is a lesson, not a delivery.
+
+1. **Before building,** ask Kat for her one-line prediction of how it works. Wait for it. Do not build first.
+2. **Build in small steps.** Explain each idea in plain words as it appears, one idea per step. Stop at a point where something new is on screen.
+3. **When it runs,** give Kat three values to change, one at a time. Before each, ask what she expects. Wait for her answer, then let her try it.
+4. **At the end,** ask Kat to explain how it works. Correct what she got wrong. Do not explain it for her first.
+
+Never skip a question to save time, and never answer one for her.
+
+Every experiment gets a controls panel from the kit (`createControls`) for its main values, with a plain-words hint on each. The three values in step 3 are tried there, not by editing code.
+
 ## Layout
 
 ```

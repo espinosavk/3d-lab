@@ -24,14 +24,19 @@ Nothing is simulated. There is no fluid and no memory of the last frame. One fla
 
 ## Things to try
 
-In `src/ink-material.js`, change a uniform and save. The page reloads.
+Open **Controls** in the top right corner of the page. Every slider and toggle says what it does.
 
-- `lifetime` 40. Seconds from landing to clear water. Try 8 to watch the whole life quickly.
-- `flowSpeed` 0.035. Try 0.15 to see the water's motion plainly.
-- `swirl` 0.6. Set it to 0 and the tendrils go. Set `curl` to 0 too and you get a plain soft circle that grows and fades: the shape before any warping.
-- `size` 1.15. How wide the ink is when it vanishes.
-- The power in `fade` (1.25). Higher and the ink thins sooner. Lower and it stays dark longer.
-- In `fbm`, change the octave counts (3 and 4) to 1 and watch the detail vanish.
+- Turn off **Bend 1**. The big tendrils go.
+- Turn off **Bend 2** as well. The ink is a plain circle: the shape before any warping. The streaks are still there, because they come from a separate noise value.
+- Turn off **Streaks** and **Fade** too. What is left is the bare idea: a soft circle that grows.
+- Set **Lifetime** to 8 to watch a whole life quickly.
+- Push **Flow speed** to 0.3. The ink wanders, but nothing carries it in one direction.
+- **Pause** freezes a drop so you can change a value on a still picture. **New drop** starts the next one.
+
+Two things the panel cannot change, because they are built into the shader when the page loads. Edit them in `src/ink-material.js`:
+
+- The power in `fade` (1.25). Higher and the ink thins sooner.
+- The octave counts in `fbm` (3 and 4). Set them to 1 and watch the detail vanish.
 
 ## Run
 

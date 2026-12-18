@@ -3,3 +3,4 @@
 
 export { createBaseScene } from './scene/base-scene.js';
 export { canRender3D, showFallback } from './scene/fallback.js';
+export { createControls } from './interactions/controls.js';
